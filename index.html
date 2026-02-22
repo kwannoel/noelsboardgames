@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Noel's Board Game Theater</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="theater-header">
+    <h1>Noel's Board Game Theater</h1>
+  </header>
+
+  <main class="theater">
+    <button class="nav-arrow nav-arrow--left" aria-label="Previous game">&#9664;</button>
+
+    <div class="stage-wrapper">
+      <div class="stage">
+        <div class="stage-content" id="stage-content">
+          <!-- Game content injected by JS -->
+        </div>
+        <canvas id="curtain-canvas"></canvas>
+        <div class="stage-prompt" id="stage-prompt">Click to Reveal</div>
+      </div>
+    </div>
+
+    <button class="nav-arrow nav-arrow--right" aria-label="Next game">&#9654;</button>
+  </main>
+
+  <nav class="thumbnail-strip" id="thumbnail-strip">
+    <!-- Thumbnails injected by JS -->
+  </nav>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
