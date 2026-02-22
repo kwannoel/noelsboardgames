@@ -1,5 +1,5 @@
 import { CurtainScene } from './curtain.js';
-import { ShelfScene } from './carousel.js';
+import { ShelfScene } from './shelf.js';
 
 const games = [
   {
