@@ -17,26 +17,18 @@
   </script>
 </head>
 <body>
-  <header class="theater-header">
+  <header class="header">
     <h1>Noel's Board Game Theater</h1>
   </header>
 
-  <main class="theater">
-    <button class="nav-arrow nav-arrow--left" aria-label="Previous game">&#9664;</button>
-
-    <div class="stage-wrapper">
-      <div class="stage">
-        <div class="stage-content" id="stage-content">
-          <!-- Game content injected by JS -->
-        </div>
-        <canvas id="shelf-canvas"></canvas>
-        <canvas id="curtain-canvas"></canvas>
-        <button class="back-to-shelf" id="back-to-shelf">Back to Shelf</button>
-        <div class="stage-prompt" id="stage-prompt">Click to Reveal</div>
-      </div>
+  <main class="main">
+    <div class="shelf-container">
+      <canvas id="shelf-canvas"></canvas>
     </div>
 
-    <button class="nav-arrow nav-arrow--right" aria-label="Next game">&#9654;</button>
+    <div class="review-panel" id="review-panel">
+      <!-- Game review content injected by JS -->
+    </div>
   </main>
 
   <nav class="thumbnail-strip" id="thumbnail-strip">
