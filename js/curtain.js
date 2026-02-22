@@ -141,6 +141,7 @@ export class CurtainScene {
     this._onComplete = null;
     this._openAmount = 0;
     this._targetOpen = 0;
+    this._settleFrames = 0;
 
     const rect = canvas.parentElement.getBoundingClientRect();
     this.width = rect.width;
@@ -197,10 +198,8 @@ export class CurtainScene {
     this.leftMesh = new THREE.Mesh(this.leftGeo, this.material);
     this.rightMesh = new THREE.Mesh(this.rightGeo, this.material);
 
-    this.leftMesh.position.x = -panelW / 2;
-    this.rightMesh.position.x = panelW / 2;
-
-    // Offset cloth particle positions to match mesh positions
+    // Offset cloth particle positions to position left/right panels
+    // Don't use mesh.position — particles drive geometry vertices directly
     for (const p of this.leftCloth.particles) {
       p.position.x -= panelW / 2;
       p.previous.x -= panelW / 2;
@@ -218,7 +217,8 @@ export class CurtainScene {
     this.panelW = panelW;
     this.viewWidth = viewWidth;
 
-    // Initial sync
+    // Run initial simulation frames so cloth settles into drape
+    this._settleFrames = 120;
     this._syncClothToGeometry();
     this.renderer.render(this.scene, this.camera);
 
@@ -256,6 +256,7 @@ export class CurtainScene {
       if (Math.abs(diff) < speed) {
         this._openAmount = this._targetOpen;
         this._animating = false;
+        this._settleFrames = 120; // let cloth settle after animation
         if (this._onComplete) {
           const cb = this._onComplete;
           this._onComplete = null;
@@ -267,10 +268,14 @@ export class CurtainScene {
       this._updatePins();
     }
 
-    this.leftCloth.simulate();
-    this.rightCloth.simulate();
+    // Only run physics while animating or settling
+    if (this._animating || this._settleFrames > 0) {
+      if (this._settleFrames > 0) this._settleFrames--;
+      this.leftCloth.simulate();
+      this.rightCloth.simulate();
+      this._syncClothToGeometry();
+    }
 
-    this._syncClothToGeometry();
     this.renderer.render(this.scene, this.camera);
   }
 
