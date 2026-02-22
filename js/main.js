@@ -1,5 +1,5 @@
 import { CurtainScene } from './curtain.js';
-import { CarouselScene } from './carousel.js';
+import { ShelfScene } from './carousel.js';
 
 const games = [
   {
@@ -78,15 +78,15 @@ const stagePrompt = document.getElementById('stage-prompt');
 const stage = document.querySelector('.stage');
 const leftArrow = document.querySelector('.nav-arrow--left');
 const rightArrow = document.querySelector('.nav-arrow--right');
-const backToCarouselBtn = document.getElementById('back-to-carousel');
+const backToShelfBtn = document.getElementById('back-to-shelf');
 
 let currentIndex = 0;
 let curtainOpen = false;
 let animating = false;
 let curtainScene = null;
-let carouselScene = null;
+let shelfScene = null;
 
-// View state: 'closed' | 'carousel' | 'review'
+// View state: 'closed' | 'shelf' | 'review'
 let viewState = 'closed';
 
 function renderThumbnails() {
@@ -106,7 +106,6 @@ function renderThumbnails() {
 function renderGameContent(index) {
   const game = games[index];
   stageContent.innerHTML = `
-    <img class="game-box-art" src="${game.image}" alt="${game.title} box art">
     <h2 class="game-title">${game.title}</h2>
     <div class="game-stars">${renderStars(game.rating)}</div>
     <span class="game-genre">${game.genre}</span>
@@ -126,8 +125,8 @@ function thumbnailClick(index) {
 
   if (curtainOpen) {
     animating = true;
-    // Hide carousel if visible
-    const afterHideCarousel = () => {
+    // Hide shelf if visible
+    const afterHideShelf = () => {
       closeCurtain(() => {
         renderGameContent(currentIndex);
         openCurtainToReview(() => {
@@ -136,15 +135,19 @@ function thumbnailClick(index) {
       });
     };
 
-    if (carouselScene && carouselScene.visible) {
-      carouselScene.hide(() => {
-        backToCarouselBtn.classList.remove('visible');
-        afterHideCarousel();
+    if (shelfScene && shelfScene.visible) {
+      // Push back any pulled-out box first
+      shelfScene.pushBack(() => {
+        shelfScene.hide(() => {
+          backToShelfBtn.classList.remove('visible');
+          stageContent.classList.remove('revealed', 'shelf-review');
+          afterHideShelf();
+        });
       });
     } else {
-      stageContent.classList.remove('revealed');
-      backToCarouselBtn.classList.remove('visible');
-      afterHideCarousel();
+      stageContent.classList.remove('revealed', 'shelf-review');
+      backToShelfBtn.classList.remove('visible');
+      afterHideShelf();
     }
   } else {
     // Curtain is closed
@@ -162,11 +165,11 @@ function updateThumbnailHighlight() {
 }
 
 /**
- * Open curtain and show the carousel (default first-click flow).
+ * Open curtain and show the shelf (default first-click flow).
  */
-function openCurtainToCarousel(onComplete) {
+function openCurtainToShelf(onComplete) {
   curtainOpen = true;
-  viewState = 'carousel';
+  viewState = 'shelf';
   stagePrompt.classList.add('hidden');
   stage.classList.add('spotlight-on');
 
@@ -174,10 +177,10 @@ function openCurtainToCarousel(onComplete) {
 
   if (curtainScene) {
     curtainScene.open(() => {
-      // Let pointer events pass through to carousel canvas
+      // Let pointer events pass through to shelf canvas
       curtainCanvas.style.pointerEvents = 'none';
-      if (carouselScene) {
-        carouselScene.show(() => {
+      if (shelfScene) {
+        shelfScene.show(() => {
           if (onComplete) onComplete();
         });
       } else if (onComplete) {
@@ -188,8 +191,8 @@ function openCurtainToCarousel(onComplete) {
     document.querySelectorAll('.curtain-fallback').forEach(el => el.classList.add('open'));
     setTimeout(() => {
       curtainCanvas.style.pointerEvents = 'none';
-      if (carouselScene) {
-        carouselScene.show(() => {
+      if (shelfScene) {
+        shelfScene.show(() => {
           if (onComplete) onComplete();
         });
       } else if (onComplete) {
@@ -207,7 +210,7 @@ function openCurtainToReview(onComplete) {
   viewState = 'review';
   stagePrompt.classList.add('hidden');
   stage.classList.add('spotlight-on');
-  backToCarouselBtn.classList.add('visible');
+  backToShelfBtn.classList.add('visible');
 
   const curtainCanvas = document.getElementById('curtain-canvas');
 
@@ -231,9 +234,9 @@ function openCurtainToReview(onComplete) {
 function closeCurtain(onComplete) {
   curtainOpen = false;
   viewState = 'closed';
-  stageContent.classList.remove('revealed');
+  stageContent.classList.remove('revealed', 'shelf-review');
   stage.classList.remove('spotlight-on');
-  backToCarouselBtn.classList.remove('visible');
+  backToShelfBtn.classList.remove('visible');
 
   // Re-enable pointer events on curtain canvas so it can be clicked to reopen
   const curtainCanvas = document.getElementById('curtain-canvas');
@@ -252,57 +255,55 @@ function closeCurtain(onComplete) {
 }
 
 /**
- * When a box in the carousel is clicked, transition to review.
+ * When a box on the shelf is clicked (pulled out), show the review overlay.
  */
-function onCarouselBoxClick(gameIndex) {
+function onShelfBoxClick(gameIndex) {
   if (animating) return;
-  animating = true;
   currentIndex = gameIndex;
   renderGameContent(currentIndex);
   updateThumbnailHighlight();
 
-  // Fade out carousel, then show review content
-  carouselScene.hide(() => {
-    viewState = 'review';
-    stageContent.classList.add('revealed');
-    backToCarouselBtn.classList.add('visible');
-    animating = false;
-  });
+  // Show review content as overlay at bottom of stage (shelf stays visible behind)
+  viewState = 'review';
+  stageContent.classList.add('revealed', 'shelf-review');
+  backToShelfBtn.classList.add('visible');
 }
 
 /**
- * "Back to Carousel" button: hide review, show carousel again.
+ * "Back to Shelf" button: push box back, hide review overlay.
  */
-function onBackToCarousel() {
+function onBackToShelf() {
   if (animating) return;
   animating = true;
 
-  stageContent.classList.remove('revealed');
-  backToCarouselBtn.classList.remove('visible');
+  stageContent.classList.remove('revealed', 'shelf-review');
+  backToShelfBtn.classList.remove('visible');
 
-  // Small delay for content to fade, then show carousel
-  setTimeout(() => {
-    viewState = 'carousel';
-    carouselScene.show(() => {
+  if (shelfScene) {
+    shelfScene.pushBack(() => {
+      viewState = 'shelf';
       animating = false;
     });
-  }, 350);
+  } else {
+    viewState = 'shelf';
+    animating = false;
+  }
 }
 
 /**
- * Curtain canvas click: first click opens to carousel.
+ * Curtain canvas click: first click opens to shelf.
  */
 document.getElementById('curtain-canvas').addEventListener('click', () => {
   if (animating) return;
   if (!curtainOpen) {
     animating = true;
-    openCurtainToCarousel(() => {
+    openCurtainToShelf(() => {
       animating = false;
     });
   }
 });
 
-backToCarouselBtn.addEventListener('click', onBackToCarousel);
+backToShelfBtn.addEventListener('click', onBackToShelf);
 
 leftArrow.addEventListener('click', () => {
   const newIndex = (currentIndex - 1 + games.length) % games.length;
@@ -332,13 +333,13 @@ function init() {
     stage.appendChild(right);
   }
 
-  // Init carousel
-  const carouselCanvas = document.getElementById('carousel-canvas');
+  // Init shelf
+  const shelfCanvas = document.getElementById('shelf-canvas');
   try {
-    carouselScene = new CarouselScene(carouselCanvas, games);
-    carouselScene.onBoxClick = onCarouselBoxClick;
+    shelfScene = new ShelfScene(shelfCanvas, games);
+    shelfScene.onBoxClick = onShelfBoxClick;
   } catch (e) {
-    console.warn('Carousel WebGL not available', e);
+    console.warn('Shelf WebGL not available', e);
   }
 }
 
