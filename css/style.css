@@ -218,6 +218,30 @@ body {
   color: #d4a843;
 }
 
+.star {
+  display: inline-block;
+  position: relative;
+}
+
+.star--half {
+  color: #5a3a1a;
+  position: relative;
+}
+
+.star--half::before {
+  content: '★';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  overflow: hidden;
+  color: #d4a843;
+}
+
+.star--empty {
+  color: #5a3a1a;
+}
+
 .game-image-placeholder {
   width: 140px;
   height: 140px;

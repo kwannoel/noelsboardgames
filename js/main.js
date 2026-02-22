@@ -52,17 +52,17 @@ const games = [
 ];
 
 function renderStars(rating) {
-  let stars = '';
+  let html = '';
   for (let i = 1; i <= 5; i++) {
     if (rating >= i) {
-      stars += '★';
+      html += '<span class="star star--full">★</span>';
     } else if (rating >= i - 0.5) {
-      stars += '⯪';
+      html += '<span class="star star--half">★</span>';
     } else {
-      stars += '☆';
+      html += '<span class="star star--empty">☆</span>';
     }
   }
-  return stars;
+  return html;
 }
 
 const thumbnailStrip = document.getElementById('thumbnail-strip');
