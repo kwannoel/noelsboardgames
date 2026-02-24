@@ -1,83 +1,54 @@
 /* Reset */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { height: 100%; overflow-x: hidden; }
+html, body { height: 100%; overflow: hidden; }
 
-/* Body */
 body {
   background: #1a0a0a;
   color: #f5e6c8;
   font-family: 'Crimson Text', Georgia, serif;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 100vh;
 }
 
-/* Header */
-.header { text-align: center; padding: 1.5rem 1rem 0.5rem; }
-.header h1 {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-weight: 900;
-  font-size: clamp(1.8rem, 4vw, 3rem);
-  color: #d4a843;
-  text-shadow: 0 0 20px rgba(212,168,67,0.4), 0 0 40px rgba(212,168,67,0.2);
-  letter-spacing: 0.05em;
-}
-
-/* Main layout */
-.main {
-  width: 100%;
-  max-width: 900px;
-  padding: 0 1rem;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Shelf container */
-.shelf-container {
-  width: 100%;
-  aspect-ratio: 16 / 7;
-  position: relative;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
+/* Fullscreen canvas */
 #shelf-canvas {
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
   display: block;
-  cursor: default;
+  touch-action: none;
 }
 
-/* Review panel - appears below shelf when a game is selected */
-.review-panel {
-  text-align: center;
-  padding: 1.25rem 1.5rem;
-  min-height: 80px;
+/* Game info overlay — positioned dynamically via JS */
+.overlay {
+  position: fixed;
+  width: 300px;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: rgba(12,6,2,0.93);
+  border: 1px solid #3a2518;
+  border-radius: 10px;
+  padding: 1.25rem;
+  z-index: 10;
+  pointer-events: auto;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+}
+.overlay.hidden {
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
   pointer-events: none;
 }
 
-.review-panel.visible {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-
-/* Review content styles */
-.review-title {
+.overlay-title {
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  font-weight: 900;
+  font-size: 1.3rem;
   color: #d4a843;
   margin-bottom: 0.3rem;
 }
 
-.review-stars {
-  font-size: 1.3rem;
-  margin-bottom: 0.3rem;
+.overlay-stars {
+  font-size: 1.1rem;
+  margin-bottom: 0.4rem;
   color: #d4a843;
 }
 
@@ -89,57 +60,54 @@ body {
 }
 .star--empty { color: #5a3a1a; }
 
-.review-genre {
+.overlay-genre {
   display: inline-block;
   background: rgba(139,105,20,0.25);
   border: 1px solid rgba(139,105,20,0.5);
   border-radius: 20px;
-  padding: 0.15rem 0.7rem;
-  font-size: 0.8rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.7rem;
   color: #d4a843;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
 }
 
-.review-text {
-  max-width: 550px;
-  margin: 0 auto;
-  font-size: 0.95rem;
-  line-height: 1.6;
+.overlay-bgg {
+  display: inline-block;
+  font-size: 0.75rem;
+  color: #b8860b;
+  text-decoration: none;
+  margin-bottom: 0.75rem;
+  transition: color 0.2s;
+}
+.overlay-bgg:hover { color: #d4a843; }
+
+.overlay-description {
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #c8b898;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid #2a1a10;
+  padding-bottom: 0.75rem;
+}
+
+.overlay-review-label {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.75rem;
+  color: #8a6a3a;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.3rem;
+}
+
+.overlay-review {
+  font-size: 0.85rem;
+  line-height: 1.55;
   color: #e8d5b0;
   font-style: italic;
 }
 
-/* Thumbnail strip */
-.thumbnail-strip {
-  display: flex;
-  gap: 0.6rem;
-  padding: 1rem;
-  justify-content: center;
-  flex-wrap: wrap;
-  max-width: 900px;
+.overlay-no-review {
+  font-size: 0.8rem;
+  color: #5a3a1a;
+  font-style: italic;
 }
-
-.thumbnail {
-  background: rgba(40,25,15,0.8);
-  border: 2px solid #5a3a1a;
-  border-radius: 8px;
-  padding: 0.4rem 0.75rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: center;
-  min-width: 90px;
-}
-.thumbnail:hover { border-color: #8B6914; background: rgba(60,40,20,0.8); }
-.thumbnail.active {
-  border-color: #d4a843;
-  box-shadow: 0 0 12px rgba(212,168,67,0.3);
-  background: rgba(80,50,25,0.8);
-}
-
-.thumbnail-title {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 0.75rem;
-  color: #f5e6c8;
-  margin-bottom: 0.15rem;
-}
-.thumbnail-stars { font-size: 0.65rem; color: #d4a843; }

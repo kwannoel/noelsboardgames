@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Noel's Board Game Theater</title>
+  <title>Noel's Board Game Shelf</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -17,24 +17,8 @@
   </script>
 </head>
 <body>
-  <header class="header">
-    <h1>Noel's Board Game Theater</h1>
-  </header>
-
-  <main class="main">
-    <div class="shelf-container">
-      <canvas id="shelf-canvas"></canvas>
-    </div>
-
-    <div class="review-panel" id="review-panel">
-      <!-- Game review content injected by JS -->
-    </div>
-  </main>
-
-  <nav class="thumbnail-strip" id="thumbnail-strip">
-    <!-- Thumbnails injected by JS -->
-  </nav>
-
+  <canvas id="shelf-canvas"></canvas>
+  <div class="overlay hidden" id="overlay"></div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
