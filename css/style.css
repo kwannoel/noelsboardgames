@@ -5,7 +5,7 @@ html, body { height: 100%; overflow: hidden; }
 body {
   background: #1a0a0a;
   color: #f5e6c8;
-  font-family: 'Crimson Text', Georgia, serif;
+  font-family: 'Inter', system-ui, sans-serif;
 }
 
 /* Fullscreen canvas */
@@ -29,7 +29,7 @@ body {
   padding: 1.25rem;
   z-index: 10;
   pointer-events: auto;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition: opacity 0.12s ease, transform 0.12s ease;
   box-shadow: 0 8px 40px rgba(0,0,0,0.6);
 }
 .overlay.hidden {
@@ -39,8 +39,8 @@ body {
 }
 
 .overlay-title {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-weight: 900;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 700;
   font-size: 1.3rem;
   color: #d4a843;
   margin-bottom: 0.3rem;
@@ -91,7 +91,7 @@ body {
 }
 
 .overlay-review-label {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: 0.75rem;
   color: #8a6a3a;
   text-transform: uppercase;

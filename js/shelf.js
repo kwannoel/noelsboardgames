@@ -27,10 +27,16 @@ export class ShelfScene {
     // Scene
     this.scene = new THREE.Scene();
 
-    // Camera
+    // Camera — zoom out enough to see the full shelf
     const aspect = window.innerWidth / window.innerHeight;
-    this._baseCamZ = 320;
-    this.camera = new THREE.PerspectiveCamera(40, aspect, 1, 2000);
+    const fov = 40;
+    const halfFovRad = (fov / 2) * Math.PI / 180;
+    const margin = 1.15; // 15% padding around shelf
+    const zForHeight = (this.SHELF_H / 2 * margin) / Math.tan(halfFovRad);
+    const zForWidth = (this.SHELF_W / 2 * margin) / (Math.tan(halfFovRad) * aspect);
+    this._baseCamZ = Math.max(zForHeight, zForWidth);
+
+    this.camera = new THREE.PerspectiveCamera(fov, aspect, 1, 2000);
     this.camera.position.set(0, 0, this._baseCamZ);
     this.camera.lookAt(0, 0, 0);
 
@@ -42,7 +48,7 @@ export class ShelfScene {
     this._zoomTarget = this._baseCamZ;
     this._zoomCurrent = this._baseCamZ;
     this._zoomMin = 150;
-    this._zoomMax = 550;
+    this._zoomMax = this._baseCamZ * 1.3;
     this._pinchStartDist = 0;
     this._pinchStartZoom = 0;
 
@@ -63,6 +69,7 @@ export class ShelfScene {
     this.scene.add(this.shelfGroup);
     this.boxMeshes = [];
     this._boxOrigPos = [];
+    this._boxWidths = [];
     this._createShelf();
     this._createGameBoxes();
 
@@ -172,15 +179,45 @@ export class ShelfScene {
     const W = this.SHELF_W;
     const H = this.SHELF_H;
     const T = this.WOOD_T;
+    const maxCubby = this.CUBBY - 4;
+
+    // Games that lie flat (not upright)
+    const flatTitles = new Set(['Chinatown', 'Genoa', 'Ascension', 'For Sale', 'Izayoi']);
+
+    // Global scale K: largest box dimension fits maxCubby
+    let maxDim = 0;
+    for (const game of this.games) {
+      if (!game.boxInches) continue;
+      const [bw, bh] = game.boxInches;
+      maxDim = Math.max(maxDim, bw, bh);
+    }
+    const K = maxDim > 0 ? maxCubby / maxDim : 1;
 
     for (let i = 0; i < this.games.length; i++) {
       const game = this.games[i];
       const row = Math.floor(i / this.COLS);
       const col = i % this.COLS;
+      const isFlat = flatTitles.has(game.title);
 
-      const boxW = this.CUBBY - 4;
-      const boxH = this.CUBBY - 4;
-      const boxD = 14;
+      let boxW, boxH, boxD;
+
+      if (game.boxInches) {
+        const [bw, bh, bd] = game.boxInches;
+        if (isFlat) {
+          // Flat: keep original orientation
+          boxW = bw * K;
+          boxH = bh * K;
+        } else {
+          // Upright: shorter edge horizontal, taller edge vertical
+          boxW = Math.min(bw, bh) * K;
+          boxH = Math.max(bw, bh) * K;
+        }
+        boxD = Math.max(bd * K, 4);
+      } else {
+        boxW = maxCubby;
+        boxH = maxCubby;
+        boxD = 14;
+      }
 
       const geometry = new THREE.BoxGeometry(boxW, boxH, boxD);
       const gameColor = new THREE.Color(game.color);
@@ -205,13 +242,16 @@ export class ShelfScene {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
 
+      // Center horizontally in cubby, rest on cubby bottom
       const x = -W / 2 + T + col * (this.CUBBY + T) + this.CUBBY / 2;
-      const y = H / 2 - T - row * (this.CUBBY + T) - this.CUBBY / 2;
+      const cubbyBottom = H / 2 - T - row * (this.CUBBY + T) - this.CUBBY;
+      const y = cubbyBottom + boxH / 2;
 
       mesh.position.set(x, y, 0);
       mesh.userData = { gameIndex: i };
       this.boxMeshes.push(mesh);
       this._boxOrigPos.push(mesh.position.clone());
+      this._boxWidths.push(boxW);
       this.shelfGroup.add(mesh);
     }
   }
@@ -223,16 +263,22 @@ export class ShelfScene {
     this._animating = true;
 
     const mesh = this.boxMeshes[idx];
-    const origZ = this._boxOrigPos[idx].z;
-    const targetZ = origZ + 60;
-    const targetScale = 1.15;
-    const dur = 350;
+    const orig = this._boxOrigPos[idx];
+    // Target: center of camera view, pushed forward
+    const targetX = this._panCurrent.x * this._panRangeX;
+    const targetY = this._panCurrent.y * this._panRangeY;
+    const targetZ = this._zoomCurrent * 0.55;
+    const targetScale = 2.5;
+    const startX = orig.x, startY = orig.y, startZ = orig.z;
+    const dur = 200;
     const t0 = performance.now();
 
     const tick = () => {
       const t = Math.min((performance.now() - t0) / dur, 1);
       const e = 1 - Math.pow(1 - t, 3);
-      mesh.position.z = origZ + (targetZ - origZ) * e;
+      mesh.position.x = startX + (targetX - startX) * e;
+      mesh.position.y = startY + (targetY - startY) * e;
+      mesh.position.z = startZ + (targetZ - startZ) * e;
       const s = 1 + (targetScale - 1) * e;
       mesh.scale.set(s, s, s);
       if (t < 1) {
@@ -250,22 +296,24 @@ export class ShelfScene {
     this._animating = true;
 
     const mesh = this.boxMeshes[idx];
-    const origZ = this._boxOrigPos[idx].z;
-    const startZ = mesh.position.z;
+    const orig = this._boxOrigPos[idx];
+    const startX = mesh.position.x, startY = mesh.position.y, startZ = mesh.position.z;
     const startScale = mesh.scale.x;
-    const dur = 250;
+    const dur = 150;
     const t0 = performance.now();
 
     const tick = () => {
       const t = Math.min((performance.now() - t0) / dur, 1);
       const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      mesh.position.z = startZ + (origZ - startZ) * e;
+      mesh.position.x = startX + (orig.x - startX) * e;
+      mesh.position.y = startY + (orig.y - startY) * e;
+      mesh.position.z = startZ + (orig.z - startZ) * e;
       const s = startScale + (1 - startScale) * e;
       mesh.scale.set(s, s, s);
       if (t < 1) {
         requestAnimationFrame(tick);
       } else {
-        mesh.position.z = origZ;
+        mesh.position.copy(orig);
         mesh.scale.set(1, 1, 1);
         this._animating = false;
         if (onDone) onDone();
@@ -282,7 +330,7 @@ export class ShelfScene {
     // World position of box's right edge
     const worldPos = new THREE.Vector3();
     mesh.getWorldPosition(worldPos);
-    worldPos.x += (this.CUBBY - 4) / 2 + 8; // right edge + gap
+    worldPos.x += (this._boxWidths[idx] || (this.CUBBY - 4)) / 2 + 8; // right edge + gap
 
     // Project to NDC
     const ndc = worldPos.clone().project(this.camera);
@@ -330,23 +378,22 @@ export class ShelfScene {
         const prev = this._selectedIndex;
         this._selectedIndex = -1;
         this._setBoxEmissive(prev, 0x000000);
-        this.pushBack(prev, () => {
-          if (this.onGameDeselect) this.onGameDeselect();
-        });
+        if (this.onGameDeselect) this.onGameDeselect();
+        this.pushBack(prev);
       } else {
         // If another is out, push it back first
         const selectNew = () => {
           this._selectedIndex = idx;
           this._setBoxEmissive(idx, 0x443311);
-          this.pullOut(idx, () => {
-            if (this.onGameSelect) this.onGameSelect(idx);
-          });
+          if (this.onGameSelect) this.onGameSelect(idx);
+          this.pullOut(idx);
         };
 
         if (this._selectedIndex >= 0) {
           const prev = this._selectedIndex;
           this._selectedIndex = -1;
           this._setBoxEmissive(prev, 0x000000);
+          if (this.onGameDeselect) this.onGameDeselect();
           this.pushBack(prev, selectNew);
         } else {
           selectNew();
@@ -357,9 +404,8 @@ export class ShelfScene {
       const prev = this._selectedIndex;
       this._selectedIndex = -1;
       this._setBoxEmissive(prev, 0x000000);
-      this.pushBack(prev, () => {
-        if (this.onGameDeselect) this.onGameDeselect();
-      });
+      if (this.onGameDeselect) this.onGameDeselect();
+      this.pushBack(prev);
     }
   }
 
@@ -439,8 +485,18 @@ export class ShelfScene {
   _onResize() {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    const aspect = window.innerWidth / window.innerHeight;
+    this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+
+    // Recalculate base zoom so full shelf stays visible
+    const halfFovRad = (this.camera.fov / 2) * Math.PI / 180;
+    const margin = 1.15;
+    const zH = (this.SHELF_H / 2 * margin) / Math.tan(halfFovRad);
+    const zW = (this.SHELF_W / 2 * margin) / (Math.tan(halfFovRad) * aspect);
+    this._baseCamZ = Math.max(zH, zW);
+    this._zoomMax = this._baseCamZ * 1.3;
+    this._zoomTarget = THREE.MathUtils.clamp(this._zoomTarget, this._zoomMin, this._zoomMax);
   }
 
   // ---- Render loop ----
